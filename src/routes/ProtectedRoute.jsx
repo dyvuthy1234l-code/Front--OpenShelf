@@ -6,23 +6,23 @@ export default function ProtectedRoute({ allowedRoles = [], publicWebsite = fals
   const { user, subscription, isAuthenticated, loading, initialCheckDone } = useAuth();
   const location = useLocation();
 
-  // 1. Do NOT redirect while auth is still loading/checking
+  // 1. Allow public catalogue website routes immediately (guests & members)
+  if (publicWebsite) {
+    return <Outlet />;
+  }
+
+  // 2. Do NOT redirect while auth is still loading/checking
   if (loading || !initialCheckDone) {
     return <LoadingScreen message="Verifying authentication..." />;
   }
 
-  // 2. Unauthenticated users MUST login first before accessing any route in the project
+  // 3. Unauthenticated users MUST login first before accessing protected role routes
   if (!isAuthenticated || !user) {
     const requestedUrl = `${location.pathname}${location.search}${location.hash}`;
     const redirectQuery = requestedUrl !== '/' && requestedUrl !== '' && requestedUrl !== '/login'
       ? `?redirect=${encodeURIComponent(requestedUrl)}`
       : '';
     return <Navigate to={`/login${redirectQuery}`} replace />;
-  }
-
-  // 3. Authenticated users (Members, Librarians, Admins) can freely browse public website pages
-  if (publicWebsite) {
-    return <Outlet />;
   }
 
   const isLibrarianSubActive = subscription && subscription.status === 'active';
