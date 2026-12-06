@@ -1,150 +1,259 @@
 import api from '../api/axios';
+import {
+  demoAddFavorite,
+  demoGetBorrowings,
+  demoGetFavorites,
+  demoRemoveFavorite,
+  demoRequestBorrowing,
+  demoSubmitBookReview,
+  demoSubmitLibraryReview,
+  demoUpdateBorrowingStatus,
+  getActiveDemoUser,
+  loadDemoState,
+  runWithDemoFallback,
+  saveDemoState,
+} from './demoStore';
 
 export const memberService = {
-  // Profile
-  getProfile: async () => {
-    const res = await api.get('/me');
-    return res.data;
-  },
+  getProfile: async () =>
+    runWithDemoFallback(
+      async () => (await api.get('/me')).data,
+      () => {
+        const user = getActiveDemoUser();
+        return { data: user, user };
+      }
+    ),
 
-  updateProfile: async (data) => {
-    const res = await api.put('/profile', data);
-    return res.data;
-  },
+  updateProfile: async (data) =>
+    runWithDemoFallback(
+      async () => (await api.put('/profile', data)).data,
+      () => {
+        const next = { ...getActiveDemoUser(), ...data };
+        localStorage.setItem('user', JSON.stringify(next));
+        return { message: 'Profile updated', data: next, user: next };
+      }
+    ),
 
-  updateProfileWithAvatar: async (formData) => {
-    const isFormData = formData instanceof FormData;
-    const res = await api.post('/profile/update', formData, {
-      headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
-    });
-    return res.data;
-  },
+  updateProfileWithAvatar: async (formData) =>
+    runWithDemoFallback(
+      async () =>
+        (
+          await api.post('/profile/update', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          })
+        ).data,
+      () => {
+        const current = getActiveDemoUser();
+        const next = {
+          ...current,
+          name: formData.get('name') || current.name,
+          phone: formData.get('phone') || current.phone,
+          address: formData.get('address') || current.address,
+        };
+        localStorage.setItem('user', JSON.stringify(next));
+        return { message: 'Profile updated', data: next, user: next };
+      }
+    ),
 
-  removeAvatar: async () => {
-    const res = await api.post('/profile/remove-avatar');
-    return res.data;
-  },
+  removeAvatar: async () =>
+    runWithDemoFallback(
+      async () => (await api.post('/profile/remove-avatar')).data,
+      () => {
+        const next = { ...getActiveDemoUser(), avatar_url: null };
+        localStorage.setItem('user', JSON.stringify(next));
+        return { message: 'Avatar removed', data: next };
+      }
+    ),
 
-  changePassword: async (data) => {
-    const res = await api.post('/change-password', data);
-    return res.data;
-  },
+  changePassword: async (data) =>
+    runWithDemoFallback(
+      async () => (await api.post('/change-password', data)).data,
+      () => ({ message: 'Password updated in demo session' })
+    ),
 
-  // Borrowings
-  getBorrowings: async (params = {}) => {
-    const res = await api.get('/member/borrowings', { params });
-    return res.data;
-  },
+  getBorrowings: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/member/borrowings', { params })).data,
+      () => demoGetBorrowings(params)
+    ),
 
-  getBorrowingDetails: async (id) => {
-    const res = await api.get(`/member/borrowings/${id}`);
-    return res.data;
-  },
+  getBorrowingDetails: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.get(`/member/borrowings/${id}`)).data,
+      () => {
+        const state = loadDemoState();
+        const item = state.borrowings.find((b) => String(b.id) === String(id)) || state.borrowings[0];
+        return { data: item };
+      }
+    ),
 
-  requestBorrowing: async (bookId) => {
-    const res = await api.post('/member/borrowings', { book_id: bookId });
-    return res.data;
-  },
+  requestBorrowing: async (bookId) =>
+    runWithDemoFallback(
+      async () => (await api.post('/member/borrowings', { book_id: bookId })).data,
+      () => demoRequestBorrowing(bookId)
+    ),
 
-  payFine: async (id) => {
-    const res = await api.post(`/member/borrowings/${id}/pay-fine`);
-    return res.data;
-  },
+  payFine: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/member/borrowings/${id}/pay-fine`)).data,
+      () => demoUpdateBorrowingStatus(id, { fine_status: 'paid', fine_amount: 0 })
+    ),
 
-  extendBorrowing: async (id) => {
-    const res = await api.post(`/member/borrowings/${id}/extend`);
-    return res.data;
-  },
+  extendBorrowing: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/member/borrowings/${id}/extend`)).data,
+      () => {
+        const state = loadDemoState();
+        const item = state.borrowings.find((b) => String(b.id) === String(id));
+        const baseTime = item?.due_date ? new Date(item.due_date).getTime() : Date.now();
+        return demoUpdateBorrowingStatus(id, {
+          due_date: new Date(baseTime + 7 * 86400000).toISOString(),
+        });
+      }
+    ),
 
-  requestReturn: async (id) => {
-    const res = await api.post(`/member/borrowings/${id}/request-return`);
-    return res.data;
-  },
+  requestReturn: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/member/borrowings/${id}/request-return`)).data,
+      () => demoUpdateBorrowingStatus(id, { status: 'return_requested' })
+    ),
 
-  // Favorites
-  getFavorites: async (params = {}) => {
-    const res = await api.get('/member/favorites', { params });
-    return res.data;
-  },
+  getFavorites: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/member/favorites', { params })).data,
+      () => demoGetFavorites(params)
+    ),
 
-  addFavorite: async (bookId) => {
-    const res = await api.post('/member/favorites', { book_id: bookId });
-    return res.data;
-  },
+  addFavorite: async (bookId) =>
+    runWithDemoFallback(
+      async () => (await api.post('/member/favorites', { book_id: bookId })).data,
+      () => demoAddFavorite(bookId)
+    ),
 
-  removeFavorite: async (bookId) => {
-    const res = await api.delete(`/member/favorites/${bookId}`);
-    return res.data;
-  },
+  removeFavorite: async (bookId) =>
+    runWithDemoFallback(
+      async () => (await api.delete(`/member/favorites/${bookId}`)).data,
+      () => demoRemoveFavorite(bookId)
+    ),
 
-  // Waitlist
-  joinWaitlist: async (bookId) => {
-    const res = await api.post(`/member/books/${bookId}/waitlist`);
-    return res.data;
-  },
+  joinWaitlist: async (bookId) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/member/books/${bookId}/waitlist`)).data,
+      () => {
+        const state = loadDemoState();
+        if (!state.waitlist.includes(Number(bookId))) {
+          state.waitlist.push(Number(bookId));
+          saveDemoState(state);
+        }
+        return { message: 'Joined waitlist', data: { position: 1 } };
+      }
+    ),
 
-  leaveWaitlist: async (bookId) => {
-    const res = await api.delete(`/member/books/${bookId}/waitlist`);
-    return res.data;
-  },
+  leaveWaitlist: async (bookId) =>
+    runWithDemoFallback(
+      async () => (await api.delete(`/member/books/${bookId}/waitlist`)).data,
+      () => {
+        const state = loadDemoState();
+        state.waitlist = state.waitlist.filter((id) => Number(id) !== Number(bookId));
+        saveDemoState(state);
+        return { message: 'Removed from waitlist' };
+      }
+    ),
 
-  getWaitlistPosition: async (bookId) => {
-    const res = await api.get(`/member/books/${bookId}/waitlist`);
-    return res.data;
-  },
+  getWaitlistPosition: async (bookId) =>
+    runWithDemoFallback(
+      async () => (await api.get(`/member/books/${bookId}/waitlist-position`)).data,
+      () => {
+        const state = loadDemoState();
+        const idx = state.waitlist.indexOf(Number(bookId));
+        return { data: idx >= 0 ? { position: idx + 1 } : null };
+      }
+    ),
 
-  // Notifications
-  getNotifications: async (params = {}) => {
-    const res = await api.get('/notifications', { params });
-    return res.data;
-  },
+  submitBookReview: async (bookId, data) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/books/${bookId}/reviews`, data)).data,
+      () => demoSubmitBookReview(bookId, data)
+    ),
 
-  markNotificationAsRead: async (id) => {
-    const res = await api.post(`/notifications/${id}/read`);
-    return res.data;
-  },
+  submitLibraryReview: async (libraryId, data) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/libraries/${libraryId}/reviews`, data)).data,
+      () => demoSubmitLibraryReview(libraryId, data)
+    ),
 
-  markAllNotificationsAsRead: async () => {
-    const res = await api.post('/notifications/read-all');
-    return res.data;
-  },
+  getNotifications: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/notifications', { params })).data,
+      () => {
+        const state = loadDemoState();
+        return { data: state.notifications, meta: { total: state.notifications.length } };
+      }
+    ),
 
-  deleteNotification: async (id) => {
-    const res = await api.delete(`/notifications/${id}`);
-    return res.data;
-  },
+  markNotificationAsRead: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/notifications/${id}/read`)).data,
+      () => {
+        const state = loadDemoState();
+        state.notifications = state.notifications.map((n) =>
+          String(n.id) === String(id) ? { ...n, read_at: new Date().toISOString() } : n
+        );
+        saveDemoState(state);
+        return { message: 'Marked as read' };
+      }
+    ),
 
-  clearAllNotifications: async () => {
-    const res = await api.delete('/notifications');
-    return res.data;
-  },
+  markAllNotificationsAsRead: async () =>
+    runWithDemoFallback(
+      async () => (await api.post('/notifications/read-all')).data,
+      () => {
+        const state = loadDemoState();
+        const now = new Date().toISOString();
+        state.notifications = state.notifications.map((n) => ({ ...n, read_at: now }));
+        saveDemoState(state);
+        return { message: 'All marked as read' };
+      }
+    ),
 
-  // Subscriptions & Payments
-  subscribePlan: async (planId) => {
-    const res = await api.post('/subscriptions', { plan_id: planId });
-    return res.data;
-  },
+  deleteNotification: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.delete(`/notifications/${id}`)).data,
+      () => {
+        const state = loadDemoState();
+        state.notifications = state.notifications.filter((n) => String(n.id) !== String(id));
+        saveDemoState(state);
+        return { message: 'Deleted' };
+      }
+    ),
 
-  // Reviews
-  submitBookReview: async (bookId, data) => {
-    const res = await api.post(`/books/${bookId}/reviews`, data);
-    return res.data;
-  },
+  clearAllNotifications: async () =>
+    runWithDemoFallback(
+      async () => (await api.delete('/notifications')).data,
+      () => {
+        const state = loadDemoState();
+        state.notifications = [];
+        saveDemoState(state);
+        return { message: 'Cleared' };
+      }
+    ),
 
-  deleteBookReview: async (reviewId) => {
-    const res = await api.delete('/member/reviews/' + reviewId);
-    return res.data;
-  },
+  getNotificationPreferences: async () =>
+    runWithDemoFallback(
+      async () => (await api.get('/notification-preferences')).data,
+      () => ({ data: loadDemoState().notificationPreferences })
+    ),
 
-  submitLibraryReview: async (libraryId, data) => {
-    const res = await api.post(`/libraries/${libraryId}/reviews`, data);
-    return res.data;
-  },
-
-  deleteLibraryReview: async (libraryId, reviewId) => {
-    const res = await api.delete(`/member/libraries/${libraryId}/reviews/${reviewId}`);
-    return res.data;
-  },
+  updateNotificationPreferences: async (preferences) =>
+    runWithDemoFallback(
+      async () => (await api.put('/notification-preferences', { preferences })).data,
+      () => {
+        const state = loadDemoState();
+        state.notificationPreferences = { ...state.notificationPreferences, ...preferences };
+        saveDemoState(state);
+        return { data: state.notificationPreferences };
+      }
+    ),
 };
 
 export default memberService;

@@ -110,8 +110,8 @@ export function AuthProvider({ children }) {
     return favoriteBookIds.includes(Number(bookId));
   }, [favoriteBookIds]);
 
-  const toggleFavorite = useCallback(async (bookId) => {
-    if (!bookId || user?.role !== 'member') return;
+  const toggleFavorite = useCallback(async (bookId, forceMember = false) => {
+    if (!bookId || (!forceMember && user?.role !== 'member')) return;
     const numId = Number(bookId);
     const isFav = favoriteBookIds.includes(numId);
 
@@ -185,6 +185,19 @@ export function AuthProvider({ children }) {
     return userData;
   };
 
+  const demoLogin = async (role = 'member') => {
+    const data = authService.demoLogin(role);
+    const userData = data.user || data.data;
+    setUser(userData);
+    setSubscription(data.subscription || null);
+    if (userData?.role === 'member') {
+      await loadFavorites('member');
+    } else {
+      setFavoriteBookIds([]);
+    }
+    return userData;
+  };
+
   const updateUser = (updatedUserData) => {
     setUser((prev) => {
       const merged = { ...prev, ...updatedUserData };
@@ -217,6 +230,7 @@ export function AuthProvider({ children }) {
     initialCheckDone,
     isAuthenticated,
     login,
+    demoLogin,
     register,
     updateUser,
     logout,

@@ -1,173 +1,281 @@
 import api from '../api/axios';
-import { memberService } from './memberService';
+import memberService from './memberService';
+import {
+  demoGetAdminDashboard,
+  demoGetLibraries,
+  demoGetLibrary,
+  loadDemoState,
+  runWithDemoFallback,
+  saveDemoState,
+} from './demoStore';
+import { paginateDemoList } from './demoFallbackData';
 
 export const adminService = {
-  getDashboard: async (params = {}) => {
-    const res = await api.get('/admin/dashboard', { params });
-    return res.data;
-  },
+  getDashboard: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/dashboard', { params })).data,
+      () => demoGetAdminDashboard()
+    ),
 
-  getLibraries: async (params = {}) => {
-    const res = await api.get('/admin/libraries', { params });
-    return res.data;
-  },
+  getLibraries: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/libraries', { params })).data,
+      () => demoGetLibraries(params)
+    ),
 
-  getLibrary: async (id) => {
-    const res = await api.get(`/admin/libraries/${id}`);
-    return res.data;
-  },
+  getLibrary: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.get(`/admin/libraries/${id}`)).data,
+      () => demoGetLibrary(id)
+    ),
 
-  createLibrary: async (data) => {
-    const res = await api.post('/admin/libraries', data);
-    return res.data;
-  },
+  createLibrary: async (data) =>
+    runWithDemoFallback(
+      async () => (await api.post('/admin/libraries', data)).data,
+      () => {
+        const state = loadDemoState();
+        const lib = {
+          id: Date.now(),
+          name: data.name || 'New Community Library',
+          city: data.city || 'Phnom Penh',
+          address: data.address || 'Phnom Penh, Cambodia',
+          phone: data.phone || '+855 23 000 000',
+          email: data.email || 'library@openshelf.app',
+          description: data.description || 'Partner library in the OpenShelf Network.',
+          status: 'active',
+          books_count: 0,
+          rating: 4.8,
+          created_at: new Date().toISOString(),
+          owner: { name: 'Library Admin', avatar_url: null },
+        };
+        state.libraries = [lib, ...state.libraries];
+        saveDemoState(state);
+        return { message: 'Library created', data: lib };
+      }
+    ),
 
-  updateLibrary: async (id, data) => {
-    const res = await api.put(`/admin/libraries/${id}`, data);
-    return res.data;
-  },
+  updateLibrary: async (id, data) =>
+    runWithDemoFallback(
+      async () => (await api.put(`/admin/libraries/${id}`, data)).data,
+      () => {
+        const state = loadDemoState();
+        state.libraries = state.libraries.map((l) =>
+          String(l.id) === String(id) ? { ...l, ...data } : l
+        );
+        saveDemoState(state);
+        return { message: 'Library updated' };
+      }
+    ),
 
-  updateLibraryStatus: async (id, status, rejection_reason = null) => {
-    const res = await api.patch(`/admin/libraries/${id}/status`, { status, rejection_reason });
-    return res.data;
-  },
+  updateLibraryStatus: async (id, status, rejection_reason = null) =>
+    runWithDemoFallback(
+      async () => (await api.patch(`/admin/libraries/${id}/status`, { status, rejection_reason })).data,
+      () => {
+        const state = loadDemoState();
+        state.libraries = state.libraries.map((l) =>
+          String(l.id) === String(id) ? { ...l, status, rejection_reason } : l
+        );
+        saveDemoState(state);
+        return { message: `Library status changed to ${status}` };
+      }
+    ),
 
-  getLibrarians: async (params = {}) => {
-    const res = await api.get('/admin/librarians', { params });
-    return res.data;
-  },
+  getLibrarians: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/librarians', { params })).data,
+      () => paginateDemoList(loadDemoState().librarians, params)
+    ),
 
-  getLibrarian: async (id) => {
-    const res = await api.get(`/admin/librarians/${id}`);
-    return res.data;
-  },
+  getLibrarian: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.get(`/admin/librarians/${id}`)).data,
+      () => {
+        const list = loadDemoState().librarians;
+        return { data: list.find((l) => String(l.id) === String(id)) || list[0] };
+      }
+    ),
 
-  createLibrarian: async (data) => {
-    const res = await api.post('/admin/librarians', data);
-    return res.data;
-  },
+  createLibrarian: async (data) =>
+    runWithDemoFallback(
+      async () => (await api.post('/admin/librarians', data)).data,
+      () => {
+        const state = loadDemoState();
+        const lib = { id: Date.now(), role: 'librarian', status: 'active', ...data, created_at: new Date().toISOString() };
+        state.librarians = [lib, ...state.librarians];
+        saveDemoState(state);
+        return { message: 'Librarian created', data: lib };
+      }
+    ),
 
-  updateLibrarian: async (id, data) => {
-    const res = await api.put(`/admin/librarians/${id}`, data);
-    return res.data;
-  },
+  updateLibrarian: async (id, data) =>
+    runWithDemoFallback(
+      async () => (await api.put(`/admin/librarians/${id}`, data)).data,
+      () => {
+        const state = loadDemoState();
+        state.librarians = state.librarians.map((l) =>
+          String(l.id) === String(id) ? { ...l, ...data } : l
+        );
+        saveDemoState(state);
+        return { message: 'Librarian updated' };
+      }
+    ),
 
-  getMembers: async (params = {}) => {
-    const res = await api.get('/admin/members', { params });
-    return res.data;
-  },
+  getMembers: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/members', { params })).data,
+      () => paginateDemoList(loadDemoState().members, params)
+    ),
 
-  getMember: async (id) => {
-    const res = await api.get(`/admin/members/${id}`);
-    return res.data;
-  },
+  getMember: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.get(`/admin/members/${id}`)).data,
+      () => {
+        const list = loadDemoState().members;
+        return { data: list.find((m) => String(m.id) === String(id)) || list[0] };
+      }
+    ),
 
-  updateUserStatus: async (id, status) => {
-    const res = await api.patch(`/admin/users/${id}/status`, { status });
-    return res.data;
-  },
+  updateUserStatus: async (id, status) =>
+    runWithDemoFallback(
+      async () => (await api.patch(`/admin/users/${id}/status`, { status })).data,
+      () => {
+        const state = loadDemoState();
+        state.members = state.members.map((m) => (String(m.id) === String(id) ? { ...m, status } : m));
+        state.librarians = state.librarians.map((l) => (String(l.id) === String(id) ? { ...l, status } : l));
+        saveDemoState(state);
+        return { message: `User status updated to ${status}` };
+      }
+    ),
 
-  getSubscriptions: async (params = {}) => {
-    const res = await api.get('/admin/subscriptions', { params });
-    return res.data;
-  },
+  getSubscriptions: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/subscriptions', { params })).data,
+      () => paginateDemoList(loadDemoState().subscriptions, params)
+    ),
 
-  getSubscription: async (id) => {
-    const res = await api.get(`/admin/subscriptions/${id}`);
-    return res.data;
-  },
+  getSubscription: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.get(`/admin/subscriptions/${id}`)).data,
+      () => {
+        const list = loadDemoState().subscriptions;
+        return { data: list.find((s) => String(s.id) === String(id)) || list[0] };
+      }
+    ),
 
-  createSubscription: async (data) => {
-    const res = await api.post('/admin/subscriptions', data);
-    return res.data;
-  },
+  createSubscription: async (data) =>
+    runWithDemoFallback(
+      async () => (await api.post('/admin/subscriptions', data)).data,
+      () => ({ message: 'Subscription created', data: { id: Date.now(), status: 'active', ...data } })
+    ),
 
-  updateSubscription: async (id, data) => {
-    const res = await api.put(`/admin/subscriptions/${id}`, data);
-    return res.data;
-  },
+  updateSubscription: async (id, data) =>
+    runWithDemoFallback(
+      async () => (await api.put(`/admin/subscriptions/${id}`, data)).data,
+      () => ({ message: 'Subscription updated' })
+    ),
 
-  cancelSubscription: async (id) => {
-    const res = await api.post(`/admin/subscriptions/${id}/cancel`);
-    return res.data;
-  },
+  cancelSubscription: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.post(`/admin/subscriptions/${id}/cancel`)).data,
+      () => {
+        const state = loadDemoState();
+        state.subscriptions = state.subscriptions.map((s) =>
+          String(s.id) === String(id) ? { ...s, status: 'cancelled' } : s
+        );
+        saveDemoState(state);
+        return { message: 'Subscription cancelled' };
+      }
+    ),
 
-  deleteSubscription: async (id) => {
-    const res = await api.delete(`/admin/subscriptions/${id}`);
-    return res.data;
-  },
+  deleteSubscription: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.delete(`/admin/subscriptions/${id}`)).data,
+      () => {
+        const state = loadDemoState();
+        state.subscriptions = state.subscriptions.filter((s) => String(s.id) !== String(id));
+        saveDemoState(state);
+        return { message: 'Subscription deleted' };
+      }
+    ),
 
-  deletePlan: async (id) => {
-    const res = await api.delete(`/admin/plans/${id}`);
-    return res.data;
-  },
+  deletePlan: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.delete(`/admin/plans/${id}`)).data,
+      () => {
+        const state = loadDemoState();
+        state.plans = state.plans.filter((p) => String(p.id) !== String(id));
+        saveDemoState(state);
+        return { message: 'Plan deleted' };
+      }
+    ),
 
-  getPayments: async (params = {}) => {
-    const res = await api.get('/admin/payments', { params });
-    return res.data;
-  },
+  getPayments: async (params = {}) =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/payments', { params })).data,
+      () => paginateDemoList(loadDemoState().payments, params)
+    ),
 
-  getPayment: async (id) => {
-    const res = await api.get(`/admin/payments/${id}`);
-    return res.data;
-  },
+  getPayment: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.get(`/admin/payments/${id}`)).data,
+      () => {
+        const list = loadDemoState().payments;
+        return { data: list.find((p) => String(p.id) === String(id)) || list[0] };
+      }
+    ),
 
-  getNotifications: async (params = {}) => {
-    const res = await api.get('/admin/notifications', { params });
-    return res.data;
-  },
+  getNotifications: (params = {}) => memberService.getNotifications(params),
+  markNotificationAsRead: (id) => memberService.markNotificationAsRead(id),
+  markAllNotificationsAsRead: () => memberService.markAllNotificationsAsRead(),
+  deleteNotification: (id) => memberService.deleteNotification(id),
+  clearAllNotifications: () => memberService.clearAllNotifications(),
 
-  markNotificationAsRead: async (id) => {
-    const res = await api.post(`/admin/notifications/${id}/read`);
-    return res.data;
-  },
+  getProfile: () => memberService.getProfile(),
+  updateProfile: (data) => memberService.updateProfile(data),
+  updateProfileWithAvatar: (formData) => memberService.updateProfileWithAvatar(formData),
+  removeAvatar: () => memberService.removeAvatar(),
+  changePassword: (data) => memberService.changePassword(data),
 
-  markAllNotificationsAsRead: async () => {
-    const res = await api.post('/admin/notifications/read-all');
-    return res.data;
-  },
+  getPlans: async () =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/plans')).data,
+      () => ({ data: loadDemoState().plans })
+    ),
 
-  deleteNotification: async (id) => {
-    const res = await api.delete(`/admin/notifications/${id}`);
-    return res.data;
-  },
+  createPlan: async (data) =>
+    runWithDemoFallback(
+      async () => (await api.post('/admin/plans', data)).data,
+      () => {
+        const state = loadDemoState();
+        const plan = { id: Date.now(), ...data };
+        state.plans = [...state.plans, plan];
+        saveDemoState(state);
+        return { message: 'Plan created', data: plan };
+      }
+    ),
 
-  clearAllNotifications: async () => {
-    const res = await api.delete('/admin/notifications');
-    return res.data;
-  },
+  updatePlan: async (id, data) =>
+    runWithDemoFallback(
+      async () => (await api.put(`/admin/plans/${id}`, data)).data,
+      () => {
+        const state = loadDemoState();
+        state.plans = state.plans.map((p) => (String(p.id) === String(id) ? { ...p, ...data } : p));
+        saveDemoState(state);
+        return { message: 'Plan updated' };
+      }
+    ),
 
-  // Reused generic profile methods
-  getProfile: memberService.getProfile,
-  updateProfile: memberService.updateProfile,
-  updateProfileWithAvatar: memberService.updateProfileWithAvatar,
-  removeAvatar: memberService.removeAvatar,
-  changePassword: memberService.changePassword,
+  archivePlan: async (id) =>
+    runWithDemoFallback(
+      async () => (await api.patch(`/admin/plans/${id}/archive`)).data,
+      () => ({ message: 'Plan archived' })
+    ),
 
-  getPlans: async () => {
-    const res = await api.get('/admin/plans');
-    return res.data;
-  },
-
-  createPlan: async (data) => {
-    const res = await api.post('/admin/plans', data);
-    return res.data;
-  },
-
-  updatePlan: async (id, data) => {
-    const res = await api.put(`/admin/plans/${id}`, data);
-    return res.data;
-  },
-
-  archivePlan: async (id) => {
-    const res = await api.patch(`/admin/plans/${id}/archive`);
-    return res.data;
-  },
-
-  getReport: async () => {
-    const res = await api.get('/admin/report');
-    return res.data;
-  },
+  getReport: async () =>
+    runWithDemoFallback(
+      async () => (await api.get('/admin/report')).data,
+      () => demoGetAdminDashboard()
+    ),
 };
 
 export default adminService;

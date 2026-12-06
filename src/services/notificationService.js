@@ -1,15 +1,8 @@
-import api from '../api/axios';
+import memberService from './memberService';
 
-const notificationService = {
-  markNotificationAsRead: async (id) => {
-    const res = await api.post(`/notifications/${id}/read`);
-    return res.data;
-  },
-
-  markAllNotificationsAsRead: async () => {
-    const res = await api.post('/notifications/read-all');
-    return res.data;
-  },
+export const notificationService = {
+  markNotificationAsRead: (id) => memberService.markNotificationAsRead(id),
+  markAllNotificationsAsRead: () => memberService.markAllNotificationsAsRead(),
 };
 
 export default notificationService;
