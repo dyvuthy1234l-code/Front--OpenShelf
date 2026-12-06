@@ -3,36 +3,54 @@
    Automatically used ONLY when the remote Laravel Cloud API is unreachable/404.
    ============================================================================ */
 
-function makeBookCoverSvg(title, author, accent1, accent2, tag) {
-  const safeTitle = title.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const safeAuthor = author.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+export function escapeXml(value = '') {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function makeBookCoverSvg(title, author, accent1, accent2, tag) {
+  const safeTitle = escapeXml(title);
+  const safeAuthor = escapeXml(author);
+  const safeTag = escapeXml(String(tag || 'OPENSHELF').toUpperCase());
   const words = safeTitle.split(' ');
   const line1 = words.slice(0, 2).join(' ');
-  const line2 = words.slice(2, 5).join(' ');
+  const line2 = words.slice(2, 4).join(' ');
+  const line3 = words.slice(4, 7).join(' ');
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="600" viewBox="0 0 420 600">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="560" viewBox="0 0 420 560">
     <defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#070d1f"/>
-        <stop offset="55%" stop-color="${accent1}"/>
-        <stop offset="100%" stop-color="#040814"/>
+        <stop offset="0%" stop-color="#071124"/>
+        <stop offset="52%" stop-color="${accent1}"/>
+        <stop offset="100%" stop-color="#040915"/>
+      </linearGradient>
+      <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
+        <stop offset="35%" stop-color="rgba(255,255,255,0.03)"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0.32)"/>
       </linearGradient>
       <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0%" stop-color="${accent2}"/>
-        <stop offset="100%" stop-color="#e0f2fe"/>
+        <stop offset="100%" stop-color="#fef3c7"/>
       </linearGradient>
     </defs>
-    <rect width="420" height="600" fill="url(#bg)"/>
-    <circle cx="340" cy="110" r="145" fill="${accent2}" opacity="0.16"/>
-    <circle cx="70" cy="480" r="160" fill="${accent2}" opacity="0.1"/>
-    <rect x="28" y="28" width="364" height="544" rx="18" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
-    <rect x="48" y="54" width="142" height="28" rx="14" fill="rgba(255,255,255,0.12)"/>
-    <text x="119" y="72" text-anchor="middle" fill="#e2e8f0" font-family="Inter,system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="1.4">${tag.toUpperCase()}</text>
-    <rect x="48" y="210" width="64" height="5" rx="3" fill="url(#bar)"/>
-    <text x="48" y="264" fill="#f8fafc" font-family="Inter,system-ui,sans-serif" font-size="34" font-weight="800">${line1}</text>
-    <text x="48" y="308" fill="#cbd5e1" font-family="Inter,system-ui,sans-serif" font-size="28" font-weight="700">${line2}</text>
-    <text x="48" y="520" fill="#94a3b8" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="600">BY ${safeAuthor.toUpperCase()}</text>
-    <text x="48" y="546" fill="${accent2}" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">OPENSHELF DIGITAL EDITION</text>
+    <rect width="420" height="560" fill="url(#bg)"/>
+    <rect x="0" y="0" width="26" height="560" fill="url(#spine)"/>
+    <line x1="26" y1="0" x2="26" y2="560" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+    <circle cx="350" cy="120" r="140" fill="${accent2}" opacity="0.16"/>
+    <circle cx="110" cy="430" r="150" fill="${accent2}" opacity="0.09"/>
+    <rect x="44" y="34" width="342" height="492" rx="16" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.4"/>
+    <rect x="64" y="138" width="68" height="5" rx="2.5" fill="url(#bar)"/>
+    <text x="64" y="194" fill="#f8fafc" font-family="Inter,system-ui,sans-serif" font-size="33" font-weight="800">${line1}</text>
+    ${line2 ? `<text x="64" y="236" fill="#e2e8f0" font-family="Inter,system-ui,sans-serif" font-size="28" font-weight="700">${line2}</text>` : ''}
+    ${line3 ? `<text x="64" y="274" fill="#cbd5e1" font-family="Inter,system-ui,sans-serif" font-size="24" font-weight="600">${line3}</text>` : ''}
+    <line x1="64" y1="364" x2="356" y2="364" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+    <text x="64" y="396" fill="#cbd5e1" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="700" letter-spacing="0.8">BY ${safeAuthor.toUpperCase()}</text>
+    <text x="64" y="424" fill="${accent2}" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="800" letter-spacing="1.6">${safeTag} · COLLECTOR EDITION</text>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

@@ -1,6 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Kantumruy+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 @import 'tailwindcss';
 @variant dark (&:where(.dark, .dark *));
+
+body {
+  font-family: 'Inter', 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+}
 
 @theme {
   /* OpenShelf Bold & Rich Blue Visual System */
@@ -446,15 +450,37 @@ html.dark main,
   color: #94A3B8 !important;
 }
 
-/* Ensure text on Gold / Amber buttons & active badges always stays deep navy/black for accessibility */
+/* Ensure text on SOLID Gold / Amber buttons & light amber badges always stays deep navy for WCAG AA contrast.
+   IMPORTANT: Match exact solid classes — never [class*="bg-amber-500"] which breaks hover:bg-amber-500 and bg-amber-500/20! */
 .dark .os-btn-gold,
 .dark .os-btn-gold *,
-.dark [class*="bg-amber-400"],
-.dark [class*="bg-amber-500"],
-.dark [class*="bg-gold-"],
-.dark [class*="from-amber-400"],
-.dark [class*="from-amber-500"] {
+.dark .bg-amber-50,
+.dark .bg-amber-100,
+.dark .bg-amber-200,
+.dark .bg-amber-300,
+.dark .bg-amber-400,
+.dark .bg-amber-500,
+.dark .from-amber-400,
+.dark .from-amber-500 {
   color: #07172B !important;
+}
+
+.dark .bg-amber-500\/10,
+.dark .bg-amber-500\/15,
+.dark .bg-amber-500\/20,
+.dark .bg-amber-400\/10,
+.dark .bg-amber-400\/15,
+.dark .bg-amber-400\/20 {
+  color: #FCD34D !important;
+}
+
+.dark .bg-amber-500\/10 span,
+.dark .bg-amber-500\/15 span,
+.dark .bg-amber-500\/20 span,
+.dark .bg-amber-400\/10 span,
+.dark .bg-amber-400\/15 span,
+.dark .bg-amber-400\/20 span {
+  color: #FCD34D !important;
 }
 
 /* Interactive Hover States in Dark Mode */

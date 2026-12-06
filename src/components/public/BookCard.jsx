@@ -26,7 +26,7 @@ function formatRelativeTime(dateString) {
 }
 
 export default function BookCard({ book, showDateAdded = false, compact = false }) {
-  const { isAuthenticated, user, isBookFavorite, toggleFavorite } = useAuth();
+  const { isAuthenticated, user, isBookFavorite, toggleFavorite, demoLogin } = useAuth();
   const navigate = useNavigate();
   const [savingFav, setSavingFav] = useState(false);
   const [imageErr, setImageErr] = useState(false);
@@ -49,14 +49,14 @@ export default function BookCard({ book, showDateAdded = false, compact = false 
     e.preventDefault();
     e.stopPropagation();
 
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    if (user?.role !== 'member') return;
-
     try {
       setSavingFav(true);
+      if (!isAuthenticated) {
+        await demoLogin('member');
+        await toggleFavorite(book.id, true);
+        return;
+      }
+      if (user?.role !== 'member') return;
       await toggleFavorite(book.id);
     } catch {
       // Reverted automatically by AuthContext
@@ -82,7 +82,7 @@ export default function BookCard({ book, showDateAdded = false, compact = false 
             loading="lazy"
             decoding="async"
             onError={() => setImageErr(true)}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out will-change-transform opacity-95 group-hover:opacity-100"
+            className="w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500 ease-out will-change-transform opacity-95 group-hover:opacity-100"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-tr from-navy-950 via-slate-900 to-amber-900/30 flex flex-col items-center justify-center p-3 text-center">
@@ -92,8 +92,8 @@ export default function BookCard({ book, showDateAdded = false, compact = false 
         )}
 
         {/* Hover overlay + quick action */}
-        <div className="absolute inset-0 z-10 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 scale-95 group-hover:scale-100">
+        <div className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <div className="absolute inset-0 z-20 pointer-events-none flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 scale-95 group-hover:scale-100">
           <span className={`inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-navy-950 font-black ${
             compact ? 'px-2.5 py-0.5 text-[9px]' : 'px-3 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-xs'
           } shadow-xl`}>
