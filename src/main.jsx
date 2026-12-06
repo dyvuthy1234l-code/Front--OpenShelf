@@ -10,6 +10,7 @@ import { clearChunkRetryFlag } from './utils/lazyWithRetry';
 
 import { HelmetProvider } from 'react-helmet-async';
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './context/LanguageContext';
 
 clearChunkRetryFlag();
 
@@ -18,11 +19,13 @@ createRoot(document.getElementById('root')).render(
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <MotionConfig reducedMotion="user">
-            <ErrorBoundary>
-              <AppRouter />
-            </ErrorBoundary>
-          </MotionConfig>
+          <LanguageProvider>
+            <MotionConfig reducedMotion="user">
+              <ErrorBoundary>
+                <AppRouter />
+              </ErrorBoundary>
+            </MotionConfig>
+          </LanguageProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </HelmetProvider>

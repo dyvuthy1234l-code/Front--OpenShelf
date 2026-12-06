@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, Search, X, SlidersHorizontal, RefreshCw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { useBooks } from '../../hooks/queries/useBooks';
 import { useLibraries } from '../../hooks/queries/useLibraries';
 import { useCategories } from '../../hooks/queries/useCategories';
@@ -13,6 +14,7 @@ import ErrorState from '../../components/public/ErrorState';
 import { LIST_STAGGER, LIST_ITEM } from '../../constants/motionTokens';
 
 export default function BooksList() {
+  const { t } = useLanguage();
   const directoryRef = useRef(null);
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -129,11 +131,11 @@ export default function BooksList() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold-600 mb-1">
               <BookOpen className="w-4 h-4" />
-              <span>Complete Catalogue</span>
+              <span>{t.catalogue.eyebrow}</span>
             </div>
-            <h1 className="os-section-title sm:text-3xl lg:text-4xl">Book Catalogue</h1>
+            <h1 className="os-section-title sm:text-3xl lg:text-4xl">{t.catalogue.title}</h1>
             <p className="text-slate-500 text-xs sm:text-base leading-relaxed">
-              Browse physical titles available across OpenShelf partner libraries in Cambodia.
+              {t.catalogue.subtitle}
             </p>
           </div>
 
@@ -143,7 +145,7 @@ export default function BooksList() {
               className="os-btn-secondary h-10 px-4 text-xs shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Clear all filters</span>
+              <span>{t.catalogue.clearFilters}</span>
             </button>
           )}
         </div>
@@ -155,7 +157,7 @@ export default function BooksList() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search title, author..."
+              placeholder={t.catalogue.searchPlaceholder}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className="os-input h-10 pl-10 pr-10 text-xs"
@@ -179,7 +181,7 @@ export default function BooksList() {
               aria-label="Filter by library"
               className="os-input h-10 pr-8 text-xs font-medium cursor-pointer"
             >
-              <option value="">All Libraries</option>
+              <option value="">{t.catalogue.allLibraries}</option>
               {libraries.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
@@ -197,7 +199,7 @@ export default function BooksList() {
               className="os-input h-10 pr-8 text-xs font-medium cursor-pointer"
             >
               <option value="">
-                {libraryId ? 'All Categories in selected library' : 'All Categories'}
+                {t.catalogue.allCategories}
               </option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>

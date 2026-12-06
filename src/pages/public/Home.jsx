@@ -6,6 +6,7 @@ import {
   Search, BookOpen, Building2, ArrowRight, CheckCircle2, 
   Sparkles, Library as LibraryIcon, ShieldCheck, Clock, Star, Sparkle 
 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import publicService from '../../services/publicService';
 import LibraryCard from '../../components/public/LibraryCard';
 import BookCard from '../../components/public/BookCard';
@@ -19,6 +20,7 @@ import { LIST_STAGGER, LIST_ITEM, REVEAL_VARIANTS } from '../../constants/motion
 import angkorHeroImg from '../../assets/angkor_hero.jpg';
 
 export default function Home() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const LOCATION_WORDS = useMemo(() => ['Cambodia.', 'Phnom Penh.', 'Siem Reap.', 'Battambang.', 'Kampong Cham.'], []);
   const [wordIdx, setWordIdx] = useState(0);
@@ -182,14 +184,14 @@ export default function Home() {
                 className="lg:col-span-6 space-y-3.5 sm:space-y-4"
               >
                 {/* Eyebrow / Badge */}
-                <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-400 text-[11px] font-extrabold tracking-wider uppercase backdrop-blur-md shadow-md">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>OPEN SHELF COLLECTION</span>
+                <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/80 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold tracking-wider uppercase backdrop-blur-md shadow-md">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <span className="text-amber-300">{t.hero.eyebrow}</span>
                 </motion.div>
 
                 {/* Editorial Headline */}
-                <motion.h1 variants={itemVariants} className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15] text-white break-words drop-shadow-md">
-                  Discover books from libraries across{' '}
+                <motion.h1 variants={itemVariants} className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.18] text-white break-words drop-shadow-md">
+                  {t.hero.headlinePrefix}{' '}
                   <span
                     className="inline-flex min-w-[9ch] font-black text-amber-300 drop-shadow-[0_0_20px_rgba(251,191,36,0.9)] [text-shadow:_0_0_30px_rgb(251_191_36_/_80%),_0_0_50px_rgb(245_158_11_/_60%)] filter brightness-125 saturate-150 transition-all duration-300"
                     aria-label={typedLocation || 'Cambodia.'}
@@ -200,8 +202,8 @@ export default function Home() {
                 </motion.h1>
 
                 {/* Supporting Text */}
-                <motion.p variants={itemVariants} className="text-slate-200 text-xs sm:text-sm max-w-lg leading-relaxed font-semibold drop-shadow-xs">
-                  Connect with community libraries, browse physical catalogue collections, and borrow books with ease. Knowledge belongs to everyone.
+                <motion.p variants={itemVariants} className="text-slate-100 text-xs sm:text-sm max-w-lg leading-relaxed font-semibold drop-shadow-xs">
+                  {t.hero.subtitle}
                 </motion.p>
 
                 {/* Search Bar */}
@@ -211,7 +213,7 @@ export default function Home() {
                       <Search className="w-4 h-4 text-slate-500 ml-2 shrink-0" />
                       <input
                         type="text"
-                        placeholder="Search by book title, author, or library..."
+                        placeholder={t.hero.searchPlaceholder}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full bg-transparent px-2.5 py-2 text-xs sm:text-sm text-slate-950 placeholder-slate-500 focus:outline-none font-bold truncate"
@@ -219,21 +221,21 @@ export default function Home() {
                     </div>
                     <button
                       type="submit"
-                      className="w-full sm:w-auto flex items-center justify-center px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black rounded-xl shadow-md shrink-0 transition-all cursor-pointer"
+                      className="w-full sm:w-auto flex items-center justify-center px-5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black rounded-xl shadow-md shrink-0 transition-all cursor-pointer"
                     >
-                      Search
+                      {t.hero.searchBtn}
                     </button>
                   </div>
                 </motion.form>
 
                 {/* Category Pills */}
                 <motion.div variants={itemVariants} className="pt-0.5 flex flex-wrap gap-1.5 items-center">
-                  <span className="text-slate-300 text-xs font-extrabold mr-1">Trending:</span>
-                  {['Fiction', 'Technology', 'Science', 'Design'].map(cat => (
+                  <span className="text-slate-200 text-xs font-extrabold mr-1">{t.hero.trending}</span>
+                  {['React', 'Database', 'Backend', 'Algorithms', 'UI/UX'].map(cat => (
                     <Link
                       key={cat}
-                      to={`/books?search=${cat}`}
-                      className="px-2.5 py-0.5 bg-slate-900/80 hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-white/20 hover:border-amber-400 rounded-lg text-[11px] font-extrabold backdrop-blur-md transition-all shadow-xs cursor-pointer"
+                      to={`/books?search=${encodeURIComponent(cat)}`}
+                      className="px-2.5 py-1 bg-slate-950/85 hover:bg-amber-400 text-slate-100 hover:text-slate-950 border border-white/25 hover:border-amber-300 rounded-lg text-[11px] font-extrabold backdrop-blur-md transition-all shadow-xs cursor-pointer"
                     >
                       {cat}
                     </Link>
@@ -244,33 +246,33 @@ export default function Home() {
                 <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-2.5 pt-1 w-full sm:w-auto">
                   <Link
                     to="/libraries"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all cursor-pointer"
                   >
                     <Building2 className="w-4 h-4 text-slate-950" />
-                    <span>Explore Libraries</span>
+                    <span>{t.hero.exploreLibraries}</span>
                   </Link>
                   <Link
                     to="/books"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs sm:text-sm rounded-xl border border-white/30 backdrop-blur-md transition-all cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-950/65 hover:bg-slate-900/85 text-white font-extrabold text-xs sm:text-sm rounded-xl border border-white/30 backdrop-blur-md transition-all cursor-pointer"
                   >
                     <BookOpen className="w-4 h-4 text-amber-400" />
-                    <span>Browse Books</span>
+                    <span>{t.hero.browseBooks}</span>
                   </Link>
                 </motion.div>
 
                 {/* Trust Indicators */}
-                <motion.div variants={itemVariants} className="pt-2.5 border-t border-white/15 flex flex-wrap items-center gap-4 text-xs text-slate-200 font-extrabold">
+                <motion.div variants={itemVariants} className="pt-2.5 border-t border-white/15 flex flex-wrap items-center gap-4 text-xs text-slate-100 font-extrabold">
                   <div className="flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>Verified Libraries</span>
+                    <span>{t.hero.verified}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-amber-400" />
-                    <span>Real-time Availability</span>
+                    <span>{t.hero.availability}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Clock className="w-4 h-4 text-amber-400" />
-                    <span>Easy Pickups</span>
+                    <span>{t.hero.pickups}</span>
                   </div>
                 </motion.div>
               </motion.div>

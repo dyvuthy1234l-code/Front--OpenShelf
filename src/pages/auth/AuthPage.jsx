@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import { useAuthRedirect } from "../../hooks/useAuthRedirect";
 import ForgotPasswordModal from "../../components/auth/ForgotPasswordModal";
 
@@ -44,9 +45,23 @@ export default function AuthPage({ defaultTab = "login" }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { login, register } = useAuth();
+  const { login, register, demoLogin } = useAuth();
+  const { t } = useLanguage();
   const { redirectByRole } = useAuthRedirect();
   const isLogin = mode === "login";
+
+  const handleInstantDemo = async (role) => {
+    setError("");
+    setLoading(true);
+    try {
+      const userData = await demoLogin(role);
+      redirectByRole(userData);
+    } catch {
+      setError("Unable to launch demo session.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const {
     register: formRegister,
@@ -420,54 +435,45 @@ export default function AuthPage({ defaultTab = "login" }) {
         {/* Divider */}
         <div className="relative flex items-center justify-center my-2.5">
           <div className="border-t border-slate-800 w-full" />
-          <span className="bg-[#091C30] px-2.5 text-[8.5px] font-bold uppercase tracking-widest text-slate-500 relative z-10 shrink-0">
-            OR CONTINUE WITH
+          <span className="bg-[#091C30] px-2.5 text-[8.5px] font-bold uppercase tracking-widest text-amber-300 relative z-10 shrink-0">
+            {t.auth.demoDivider}
           </span>
         </div>
 
-        {/* SSO / Social Login Display Buttons */}
-        <div className="grid grid-cols-2 gap-2">
-          {/* Google Button */}
-          <button
-            type="button"
-            onClick={(e) => e.preventDefault()}
-            className="h-8.5 rounded-xl bg-[#05111E] hover:bg-[#07172B] border border-slate-700/80 hover:border-slate-500 text-[11px] font-semibold text-slate-200 hover:text-white flex items-center justify-center gap-2 transition-all cursor-default shadow-xs"
-          >
-            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
-              <path
-                fill="#EA4335"
-                d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"
-              />
-              <path
-                fill="#4285F4"
-                d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3 0-.8.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12 0 14.5s.7 4.8 1.9 7.2l3.7-2.9z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.4 7.5 23.5 12 23.5z"
-              />
-            </svg>
-            <span>Google</span>
-          </button>
-
-          {/* Microsoft Button */}
-          <button
-            type="button"
-            onClick={(e) => e.preventDefault()}
-            className="h-8.5 rounded-xl bg-[#05111E] hover:bg-[#07172B] border border-slate-700/80 hover:border-slate-500 text-[11px] font-semibold text-slate-200 hover:text-white flex items-center justify-center gap-2 transition-all cursor-default shadow-xs"
-          >
-            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 21 21">
-              <rect x="1" y="1" width="9" height="9" fill="#f25022" />
-              <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
-              <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
-              <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
-            </svg>
-            <span>Microsoft</span>
-          </button>
+        {/* 1-Click Instant Live Role Sandbox Buttons */}
+        <div className="space-y-1.5">
+          <p className="text-center text-[10px] text-slate-400 font-medium">
+            {t.auth.demoHint}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleInstantDemo("member")}
+              className="h-9 rounded-xl bg-[#05111E] hover:bg-amber-400 border border-amber-400/40 hover:border-amber-300 text-[11px] font-extrabold text-amber-300 hover:text-[#07172B] flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.auth.memberBtn}</span>
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleInstantDemo("librarian")}
+              className="h-9 rounded-xl bg-[#05111E] hover:bg-amber-400 border border-sky-400/40 hover:border-amber-300 text-[11px] font-extrabold text-sky-300 hover:text-[#07172B] flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.auth.librarianBtn}</span>
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleInstantDemo("admin")}
+              className="h-9 rounded-xl bg-[#05111E] hover:bg-amber-400 border border-emerald-400/40 hover:border-amber-300 text-[11px] font-extrabold text-emerald-300 hover:text-[#07172B] flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs"
+            >
+              <User className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.auth.adminBtn}</span>
+            </button>
+          </div>
         </div>
 
         {/* Footer Toggle Text */}

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Menu, X, LogOut, Bookmark, Bell, User, Clock, Building2, Settings, Moon, Sun, LayoutDashboard, ShieldCheck, Home, BookOpen, Layers, Sparkles, ChevronRight, Crown } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 import OpenShelfBrand from '../common/OpenShelfBrand';
 import { getAvatarUrl } from '../../utils/imageUrl';
 import { useNotifications } from '../../hooks/queries/useNotifications';
@@ -13,10 +14,20 @@ import SearchModal from './SearchModal';
 import SettingsDrawer from './SettingsDrawer';
 
 export default function Navbar() {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, demoLogin } = useAuth();
   const { darkMode, toggleDarkMode } = useTheme();
+  const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const handleQuickRoleDemo = async (role) => {
+    setSettingsOpen(false);
+    setMobileMenuOpen(false);
+    await demoLogin(role);
+    if (role === 'librarian') navigate('/librarian');
+    else if (role === 'admin') navigate('/admin');
+    else navigate('/member/borrowings');
+  };
 
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -53,11 +64,11 @@ export default function Navbar() {
   };
 
   const navLinks = [
-    { name: 'Home', path: '/', icon: Home },
-    { name: 'Libraries', path: '/libraries', icon: Building2 },
-    { name: 'Books', path: '/books', icon: BookOpen },
-    { name: 'Categories', path: '/categories', icon: Layers },
-    { name: 'For Librarians', path: '/become-librarian', icon: Sparkles },
+    { key: 'home', name: t.nav.home, path: '/', icon: Home },
+    { key: 'libraries', name: t.nav.libraries, path: '/libraries', icon: Building2 },
+    { key: 'books', name: t.nav.books, path: '/books', icon: BookOpen },
+    { key: 'categories', name: t.nav.categories, path: '/categories', icon: Layers },
+    { key: 'librarians', name: t.nav.forLibrarians, path: '/become-librarian', icon: Sparkles },
   ];
 
   return (
@@ -75,7 +86,7 @@ export default function Navbar() {
             <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5">
               {navLinks.map((link) => {
                 const isActive = location.pathname === link.path;
-                const isForLibrarians = link.name === 'For Librarians';
+                const isForLibrarians = link.key === 'librarians';
 
                 if (isForLibrarians) {
                   return (
@@ -99,7 +110,7 @@ export default function Navbar() {
                   <Link
                     key={link.name}
                     to={link.path}
-                    className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                    className={`px-3 py-1.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200 ${
                       isActive
                         ? 'text-navy-800 bg-navy-50 font-extrabold border border-brand-border'
                         : 'text-slate-500 hover:text-navy-800 hover:bg-navy-50'
@@ -120,12 +131,42 @@ export default function Navbar() {
                 className="relative w-11 lg:w-44 xl:w-52 h-11 lg:h-9 flex items-center justify-center lg:justify-start bg-slate-100/80 hover:bg-amber-50 border border-slate-200/80 hover:border-amber-400 rounded-xl lg:pl-3 lg:pr-2 text-left transition-all shadow-2xs cursor-pointer"
               >
                 <Search className="w-4 h-4 text-slate-500 lg:mr-2 shrink-0" />
-                <span className="hidden lg:block text-xs font-semibold text-slate-500 flex-1 truncate">Search books or authors...</span>
+                <span className="hidden lg:block text-xs font-semibold text-slate-500 flex-1 truncate">{t.nav.searchHint}</span>
                 <div className="hidden xl:flex items-center gap-0.5 opacity-70 shrink-0">
                   <kbd className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[9px] font-sans font-bold text-slate-600 shadow-2xs">⌘K</kbd>
                 </div>
               </button>
               <SearchModal isOpen={searchModalOpen} onClose={() => setSearchModalOpen(false)} />
+
+              {/* Bilingual EN / ខ្មែរ Switcher */}
+              <div
+                className="inline-flex items-center p-0.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 shrink-0"
+                role="group"
+                aria-label="Language switcher"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                    lang === 'en'
+                      ? 'bg-amber-400 text-slate-950 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('kh')}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                    lang === 'kh'
+                      ? 'bg-amber-400 text-slate-950 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  ខ្មែរ
+                </button>
+              </div>
 
               {isAuthenticated && user ? (
                 <div className="flex items-center gap-2">
@@ -199,13 +240,13 @@ export default function Navbar() {
                     to="/login"
                     className="os-btn-ghost px-3 lg:px-4 text-xs font-semibold whitespace-nowrap"
                   >
-                    Sign In
+                    {t.nav.signIn}
                   </Link>
                   <Link
                     to="/register"
                     className="os-btn-primary px-3 lg:px-4 py-1.5 text-xs font-bold whitespace-nowrap"
                   >
-                    Get Started
+                    {t.nav.getStarted}
                   </Link>
                 </div>
               )}
@@ -242,6 +283,33 @@ export default function Navbar() {
                   >
                     {/* Top Accent Gold Bar */}
                     <div className="h-0.5 -mx-2.5 -mt-2.5 mb-2 bg-gradient-to-r from-amber-400 via-gold-500 to-amber-400" />
+
+                    {/* 1-Click Role Demo Sandbox */}
+                    <div className="px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5">
+                        {t.nav.demoSandbox}
+                      </p>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { id: 'member', label: t.nav.memberRole },
+                          { id: 'librarian', label: t.nav.librarianRole },
+                          { id: 'admin', label: t.nav.adminRole },
+                        ].map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => handleQuickRoleDemo(r.id)}
+                            className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
+                              user?.role === r.id
+                                ? 'bg-amber-400 text-slate-950 shadow-xs'
+                                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                            }`}
+                          >
+                            {r.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
                     {isAuthenticated && user ? (
                       <>
@@ -463,11 +531,41 @@ export default function Navbar() {
                     </div>
                   </div>
                 )}
+                <div className="space-y-2 pt-0.5">
+                  <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">{t.nav.demoSandbox}</span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { id: 'member', label: t.nav.memberRole },
+                      { id: 'librarian', label: t.nav.librarianRole },
+                      { id: 'admin', label: t.nav.adminRole },
+                    ].map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => handleQuickRoleDemo(r.id)}
+                        className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold transition-all cursor-pointer ${
+                          user?.role === r.id
+                            ? 'bg-amber-400 text-slate-950 shadow-xs'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="space-y-0.5 pt-0.5">
                   <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">SETTINGS</span>
-                  <div className="pt-0.5">
+                  <div className="pt-0.5 space-y-1">
+                    <div className="flex items-center justify-between px-2 py-1.5">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{t.nav.language}</span>
+                      <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <button type="button" onClick={() => setLang('en')} className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold cursor-pointer ${lang === 'en' ? 'bg-amber-400 text-slate-950' : 'text-slate-600 dark:text-slate-300'}`}>EN</button>
+                        <button type="button" onClick={() => setLang('kh')} className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold cursor-pointer ${lang === 'kh' ? 'bg-amber-400 text-slate-950' : 'text-slate-600 dark:text-slate-300'}`}>ខ្មែរ</button>
+                      </div>
+                    </div>
                     <button type="button" onClick={toggleDarkMode} className="flex items-center justify-between w-full px-2 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl transition-all cursor-pointer">
-                      <div className="flex items-center gap-2.5">{darkMode ? <Sun className="w-4 h-4 text-amber-400 shrink-0" /> : <Moon className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />}<span>Dark Theme</span></div>
+                      <div className="flex items-center gap-2.5">{darkMode ? <Sun className="w-4 h-4 text-amber-400 shrink-0" /> : <Moon className="w-4 h-4 text-slate-700 dark:text-slate-300 shrink-0" />}<span>{darkMode ? t.nav.lightMode : t.nav.nightMode}</span></div>
                       <div className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-300 flex items-center ${darkMode ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'}`}><div className={`w-4.5 h-4.5 rounded-full bg-white shadow-md transform transition-transform duration-300 ${darkMode ? 'translate-x-4.5' : 'translate-x-0'}`} /></div>
                     </button>
                   </div>
